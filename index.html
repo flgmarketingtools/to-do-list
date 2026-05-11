@@ -1,0 +1,943 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>To-Do List Năng Lượng ⚡</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Poppins', 'sans-serif'],
+                    },
+                    colors: {
+                        'energy-yellow': '#FFD700',
+                        'energy-orange': '#FF8C00',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            font-family: 'Poppins', sans-serif;
+        }
+
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #fef9c3;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #facc15;
+            border-radius: 10px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #eab308;
+        }
+
+        .task-enter {
+            animation: slideIn 0.25s ease-out forwards;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .toast-enter {
+            animation: toastIn 0.25s ease-out forwards;
+        }
+
+        @keyframes toastIn {
+            from {
+                opacity: 0;
+                transform: translateY(12px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+    </style>
+</head>
+
+<body class="bg-yellow-50 min-h-screen text-gray-800 selection:bg-yellow-300">
+
+    <!-- Header -->
+    <header class="bg-gradient-to-r from-yellow-400 to-energy-orange shadow-lg">
+        <div class="max-w-5xl mx-auto px-4 py-6 flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
+            <h1 class="text-3xl font-bold text-white flex items-center gap-2">
+                <i class="fa-solid fa-bolt"></i> Năng Lượng To-Do
+            </h1>
+
+            <div class="text-white text-sm font-medium bg-white/20 px-4 py-2 rounded-full backdrop-blur-sm" id="current-date-display">
+                <!-- Ngày hiện tại sẽ được chèn bằng JS -->
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="max-w-5xl mx-auto px-4 py-8 flex flex-col md:flex-row gap-8">
+
+        <!-- Sidebar -->
+        <aside class="w-full md:w-1/4 space-y-6">
+
+            <!-- Filters -->
+            <div class="bg-white rounded-2xl shadow-md p-5 border-t-4 border-yellow-400">
+                <h2 class="font-bold text-lg mb-4 text-gray-700 uppercase tracking-wider">Chế độ xem</h2>
+
+                <nav class="space-y-2 flex flex-col" id="filter-nav">
+                    <button data-filter="all" class="filter-btn text-left px-4 py-3 rounded-xl transition-all duration-200 font-medium bg-yellow-100 text-yellow-800 shadow-inner flex items-center">
+                        <i class="fa-solid fa-layer-group w-6 text-center"></i> Tất cả
+                    </button>
+
+                    <button data-filter="day" class="filter-btn text-left px-4 py-3 rounded-xl transition-all duration-200 font-medium text-gray-600 hover:bg-yellow-50 flex items-center">
+                        <i class="fa-solid fa-sun w-6 text-center text-orange-500"></i> Hôm nay
+                    </button>
+
+                    <button data-filter="week" class="filter-btn text-left px-4 py-3 rounded-xl transition-all duration-200 font-medium text-gray-600 hover:bg-yellow-50 flex items-center">
+                        <i class="fa-solid fa-calendar-week w-6 text-center text-blue-500"></i> 7 ngày tới
+                    </button>
+
+                    <button data-filter="month" class="filter-btn text-left px-4 py-3 rounded-xl transition-all duration-200 font-medium text-gray-600 hover:bg-yellow-50 flex items-center">
+                        <i class="fa-solid fa-calendar-days w-6 text-center text-green-500"></i> Tháng này
+                    </button>
+
+                    <button data-filter="overdue" class="filter-btn text-left px-4 py-3 rounded-xl transition-all duration-200 font-medium text-gray-600 hover:bg-yellow-50 flex items-center">
+                        <i class="fa-solid fa-circle-exclamation w-6 text-center text-red-500"></i> Quá hạn
+                    </button>
+                </nav>
+            </div>
+
+            <!-- Stats -->
+            <div class="bg-gradient-to-br from-yellow-300 to-yellow-500 rounded-2xl shadow-md p-6 text-yellow-900">
+                <h3 class="font-bold mb-1">Tiến độ</h3>
+                <p class="text-sm opacity-90 mb-3">Số task hoàn thành</p>
+
+                <div class="flex items-end gap-2">
+                    <span class="text-4xl font-bold" id="completed-count">0</span>
+                    <span class="text-lg opacity-80 mb-1">/ <span id="total-count">0</span></span>
+                </div>
+
+                <div class="w-full bg-yellow-600/20 rounded-full h-2 mt-4">
+                    <div class="bg-white h-2 rounded-full transition-all duration-500" id="progress-bar" style="width: 0%"></div>
+                </div>
+
+                <button type="button" id="clear-completed-btn" class="mt-5 w-full bg-yellow-900/10 hover:bg-yellow-900/20 text-yellow-950 px-4 py-2 rounded-xl text-sm font-bold transition-colors hidden">
+                    Xóa task đã hoàn thành
+                </button>
+            </div>
+        </aside>
+
+        <!-- Task List Area -->
+        <section class="w-full md:w-3/4">
+
+            <!-- Add / Edit Task Form -->
+            <form id="add-task-form" class="bg-white rounded-2xl shadow-md p-4 flex flex-col gap-4 border border-yellow-100 mb-8 transition-transform focus-within:scale-[1.01]">
+
+                <div class="flex items-center justify-between gap-3">
+                    <h2 id="form-title" class="text-lg font-bold text-gray-800">Thêm time block</h2>
+
+                    <button type="button" id="cancel-edit-btn" class="hidden text-sm font-bold text-gray-500 hover:text-red-500 transition-colors">
+                        Hủy sửa
+                    </button>
+                </div>
+
+                <input type="text" id="task-input" required maxlength="120" placeholder="Hôm nay bạn cần làm gì?"
+                    class="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 focus:outline-none focus:border-yellow-400 focus:ring-1 focus:ring-yellow-400 text-lg placeholder-gray-400">
+
+                <div class="flex flex-wrap items-center gap-3">
+                    <div class="flex items-center bg-white border border-gray-200 rounded-xl px-3 py-2 flex-1 min-w-[130px] focus-within:border-yellow-400 focus-within:ring-1 focus-within:ring-yellow-400" title="Ngày">
+                        <i class="fa-regular fa-calendar text-gray-400 mr-2 text-sm"></i>
+                        <input type="date" id="task-date" required class="bg-transparent border-none focus:ring-0 w-full text-gray-600 outline-none text-sm">
+                    </div>
+
+                    <div class="flex items-center bg-white border border-gray-200 rounded-xl px-3 py-2 flex-1 min-w-[110px] focus-within:border-yellow-400 focus-within:ring-1 focus-within:ring-yellow-400" title="Thời gian bắt đầu">
+                        <i class="fa-regular fa-clock text-green-500 mr-2 text-sm"></i>
+                        <input type="time" id="task-start-time" required class="bg-transparent border-none focus:ring-0 w-full text-gray-600 outline-none text-sm">
+                    </div>
+
+                    <span class="text-gray-400 font-bold">-</span>
+
+                    <div class="flex items-center bg-white border border-gray-200 rounded-xl px-3 py-2 flex-1 min-w-[110px] focus-within:border-yellow-400 focus-within:ring-1 focus-within:ring-yellow-400" title="Thời gian kết thúc">
+                        <i class="fa-regular fa-clock text-red-400 mr-2 text-sm"></i>
+                        <input type="time" id="task-end-time" required class="bg-transparent border-none focus:ring-0 w-full text-gray-600 outline-none text-sm">
+                    </div>
+
+                    <button type="submit" id="submit-task-btn" class="bg-yellow-400 hover:bg-yellow-500 text-yellow-900 px-6 py-2.5 rounded-xl font-bold transition-colors whitespace-nowrap shadow-sm hover:shadow-md flex items-center justify-center w-full sm:w-auto mt-2 sm:mt-0">
+                        <i class="fa-solid fa-plus mr-1"></i> Thêm block
+                    </button>
+                </div>
+
+                <p id="form-helper" class="text-xs text-gray-400">
+                    App sẽ chặn khung giờ trùng với task chưa hoàn thành trong cùng ngày.
+                </p>
+            </form>
+
+            <!-- Search & Title -->
+            <div class="flex flex-col sm:flex-row sm:justify-between sm:items-end gap-4 mb-4 px-1">
+                <h2 id="current-view-title" class="text-2xl font-bold text-gray-800">Tất cả công việc</h2>
+
+                <div class="relative w-full sm:w-72">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm"></i>
+                    <input type="search" id="task-search" placeholder="Tìm task..."
+                        class="w-full bg-white border border-yellow-100 rounded-xl pl-9 pr-4 py-2.5 text-sm focus:outline-none focus:border-yellow-400 focus:ring-1 focus:ring-yellow-400 shadow-sm">
+                </div>
+            </div>
+
+            <!-- Empty State -->
+            <div id="empty-state" class="hidden flex-col items-center justify-center py-16 text-center">
+                <div class="w-24 h-24 bg-yellow-100 rounded-full flex items-center justify-center mb-4 text-yellow-500 text-4xl">
+                    <i class="fa-regular fa-face-smile-beam"></i>
+                </div>
+
+                <h3 class="text-xl font-bold text-gray-700">Tạm sạch việc</h3>
+                <p class="text-gray-500 mt-2">Không có công việc nào trong chế độ xem này.</p>
+            </div>
+
+            <!-- Task List -->
+            <div id="task-list" class="space-y-4">
+                <!-- Tasks sẽ được render ở đây -->
+            </div>
+        </section>
+    </main>
+
+    <!-- Toast / Undo -->
+    <div id="toast-container" class="fixed left-1/2 -translate-x-1/2 bottom-5 z-50 w-[calc(100%-2rem)] sm:w-auto max-w-md"></div>
+
+    <script>
+        // =====================================================
+        // 1. STORAGE & STATE
+        // =====================================================
+
+        const STORAGE_KEY = 'energy_tasks_v2';
+
+        let tasks = loadTasks();
+        let currentFilter = 'all';
+        let searchQuery = '';
+        let editingTaskId = null;
+        let lastDeletedTask = null;
+        let undoTimer = null;
+
+        // =====================================================
+        // 2. DOM ELEMENTS
+        // =====================================================
+
+        const taskForm = document.getElementById('add-task-form');
+        const taskInput = document.getElementById('task-input');
+        const taskDate = document.getElementById('task-date');
+        const taskStartTime = document.getElementById('task-start-time');
+        const taskEndTime = document.getElementById('task-end-time');
+        const taskList = document.getElementById('task-list');
+        const emptyState = document.getElementById('empty-state');
+        const filterBtns = document.querySelectorAll('.filter-btn');
+        const currentViewTitle = document.getElementById('current-view-title');
+        const completedCountEl = document.getElementById('completed-count');
+        const totalCountEl = document.getElementById('total-count');
+        const progressBarEl = document.getElementById('progress-bar');
+        const dateDisplayEl = document.getElementById('current-date-display');
+        const taskSearch = document.getElementById('task-search');
+        const formTitle = document.getElementById('form-title');
+        const submitTaskBtn = document.getElementById('submit-task-btn');
+        const cancelEditBtn = document.getElementById('cancel-edit-btn');
+        const clearCompletedBtn = document.getElementById('clear-completed-btn');
+        const toastContainer = document.getElementById('toast-container');
+
+        // =====================================================
+        // 3. INITIAL SETUP
+        // =====================================================
+
+        initializeDefaultDateTime();
+        renderCurrentDate();
+        renderTasks();
+
+        // =====================================================
+        // 4. EVENT LISTENERS
+        // =====================================================
+
+        taskForm.addEventListener('submit', handleTaskSubmit);
+
+        filterBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                setFilter(btn.dataset.filter);
+            });
+        });
+
+        taskSearch.addEventListener('input', (e) => {
+            searchQuery = e.target.value.trim().toLowerCase();
+            renderTasks();
+        });
+
+        cancelEditBtn.addEventListener('click', resetForm);
+
+        clearCompletedBtn.addEventListener('click', clearCompletedTasks);
+
+        taskList.addEventListener('click', (e) => {
+            const button = e.target.closest('button');
+            if (!button) return;
+
+            const action = button.dataset.action;
+            const id = button.dataset.id;
+
+            if (action === 'toggle') {
+                toggleTaskStatus(id);
+            }
+
+            if (action === 'edit') {
+                editTask(id);
+            }
+
+            if (action === 'delete') {
+                deleteTask(id);
+            }
+        });
+
+        // =====================================================
+        // 5. STORAGE FUNCTIONS
+        // =====================================================
+
+        function loadTasks() {
+            try {
+                const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+
+                if (saved && Array.isArray(saved.tasks)) {
+                    return saved.tasks;
+                }
+
+                // Fallback cho bản cũ nếu từng dùng key energy_tasks
+                const oldSaved = JSON.parse(localStorage.getItem('energy_tasks'));
+                if (Array.isArray(oldSaved)) {
+                    return oldSaved.map(normalizeTask);
+                }
+
+                return [];
+            } catch (error) {
+                console.warn('Không thể đọc dữ liệu task:', error);
+                return [];
+            }
+        }
+
+        function saveTasks() {
+            const data = {
+                version: 2,
+                updatedAt: new Date().toISOString(),
+                tasks: tasks.map(normalizeTask)
+            };
+
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+            renderTasks();
+        }
+
+        function normalizeTask(task) {
+            return {
+                id: String(task.id || Date.now()),
+                title: String(task.title || '').trim(),
+                date: task.date || getTodayString(),
+                startTime: task.startTime || '09:00',
+                endTime: task.endTime || '10:00',
+                status: task.status === 'completed' ? 'completed' : 'pending',
+                createdAt: task.createdAt || new Date().toISOString(),
+                updatedAt: task.updatedAt || new Date().toISOString()
+            };
+        }
+
+        // =====================================================
+        // 6. DATE & TIME HELPERS
+        // =====================================================
+
+        function getTodayString() {
+            const today = new Date();
+            const year = today.getFullYear();
+            const month = String(today.getMonth() + 1).padStart(2, '0');
+            const day = String(today.getDate()).padStart(2, '0');
+
+            return `${year}-${month}-${day}`;
+        }
+
+        function parseLocalDate(dateStr) {
+            const [year, month, day] = dateStr.split('-').map(Number);
+            return new Date(year, month - 1, day);
+        }
+
+        function getDaysDifference(targetDateStr) {
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+
+            const target = parseLocalDate(targetDateStr);
+            target.setHours(0, 0, 0, 0);
+
+            const diffTime = target - today;
+            return Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+        }
+
+        function isThisMonth(dateStr) {
+            const date = parseLocalDate(dateStr);
+            const today = new Date();
+
+            return date.getMonth() === today.getMonth() &&
+                date.getFullYear() === today.getFullYear();
+        }
+
+        function formatDisplayDate(dateStr) {
+            return parseLocalDate(dateStr).toLocaleDateString('vi-VN');
+        }
+
+        function initializeDefaultDateTime() {
+            taskDate.value = getTodayString();
+
+            const now = new Date();
+            const startHour = String(now.getHours()).padStart(2, '0');
+            const startMinute = String(now.getMinutes()).padStart(2, '0');
+
+            taskStartTime.value = `${startHour}:${startMinute}`;
+
+            now.setHours(now.getHours() + 1);
+            const endHour = String(now.getHours()).padStart(2, '0');
+            const endMinute = String(now.getMinutes()).padStart(2, '0');
+
+            taskEndTime.value = `${endHour}:${endMinute}`;
+        }
+
+        function renderCurrentDate() {
+            const options = {
+                weekday: 'long',
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric'
+            };
+
+            dateDisplayEl.innerHTML = `<i class="fa-regular fa-calendar mr-1"></i> ${new Date().toLocaleDateString('vi-VN', options)}`;
+        }
+
+        // =====================================================
+        // 7. SECURITY & VALIDATION
+        // =====================================================
+
+        function escapeHTML(str) {
+            return String(str).replace(/[&<>"']/g, function (match) {
+                const escapeMap = {
+                    '&': '&amp;',
+                    '<': '&lt;',
+                    '>': '&gt;',
+                    '"': '&quot;',
+                    "'": '&#039;'
+                };
+
+                return escapeMap[match];
+            });
+        }
+
+        function validateTaskInput(title, date, startTime, endTime) {
+            if (!title) {
+                return 'Vui lòng nhập tên công việc.';
+            }
+
+            if (!date || !startTime || !endTime) {
+                return 'Vui lòng nhập đầy đủ ngày, giờ bắt đầu và giờ kết thúc.';
+            }
+
+            if (startTime >= endTime) {
+                return 'Thời gian kết thúc phải sau thời gian bắt đầu trong cùng một ngày.';
+            }
+
+            if (hasTimeOverlap(date, startTime, endTime, editingTaskId)) {
+                return 'Khung giờ này đang trùng với một task chưa hoàn thành trong cùng ngày.';
+            }
+
+            return '';
+        }
+
+        function hasTimeOverlap(date, startTime, endTime, ignoreTaskId = null) {
+            return tasks.some(task => {
+                if (task.id === ignoreTaskId) return false;
+                if (task.date !== date) return false;
+                if (task.status === 'completed') return false;
+
+                return startTime < task.endTime && endTime > task.startTime;
+            });
+        }
+
+        // =====================================================
+        // 8. TASK ACTIONS
+        // =====================================================
+
+        function handleTaskSubmit(e) {
+            e.preventDefault();
+
+            const title = taskInput.value.trim();
+            const date = taskDate.value;
+            const startTime = taskStartTime.value;
+            const endTime = taskEndTime.value;
+
+            const errorMessage = validateTaskInput(title, date, startTime, endTime);
+
+            if (errorMessage) {
+                showToast(errorMessage, 'error');
+                return;
+            }
+
+            if (editingTaskId) {
+                updateExistingTask(title, date, startTime, endTime);
+            } else {
+                addNewTask(title, date, startTime, endTime);
+            }
+
+            resetFormAfterSubmit(endTime);
+            saveTasks();
+        }
+
+        function addNewTask(title, date, startTime, endTime) {
+            const now = new Date().toISOString();
+
+            const newTask = {
+                id: `${Date.now()}-${Math.random().toString(16).slice(2)}`,
+                title,
+                date,
+                startTime,
+                endTime,
+                status: 'pending',
+                createdAt: now,
+                updatedAt: now
+            };
+
+            tasks.push(newTask);
+            showToast('Đã thêm task mới.', 'success');
+        }
+
+        function updateExistingTask(title, date, startTime, endTime) {
+            tasks = tasks.map(task => {
+                if (task.id !== editingTaskId) return task;
+
+                return {
+                    ...task,
+                    title,
+                    date,
+                    startTime,
+                    endTime,
+                    updatedAt: new Date().toISOString()
+                };
+            });
+
+            showToast('Đã cập nhật task.', 'success');
+            editingTaskId = null;
+        }
+
+        function toggleTaskStatus(id) {
+            tasks = tasks.map(task => {
+                if (task.id !== id) return task;
+
+                return {
+                    ...task,
+                    status: task.status === 'pending' ? 'completed' : 'pending',
+                    updatedAt: new Date().toISOString()
+                };
+            });
+
+            saveTasks();
+        }
+
+        function editTask(id) {
+            const task = tasks.find(t => t.id === id);
+            if (!task) return;
+
+            editingTaskId = id;
+
+            taskInput.value = task.title;
+            taskDate.value = task.date;
+            taskStartTime.value = task.startTime;
+            taskEndTime.value = task.endTime;
+
+            formTitle.textContent = 'Sửa time block';
+            submitTaskBtn.innerHTML = '<i class="fa-solid fa-floppy-disk mr-1"></i> Lưu thay đổi';
+            cancelEditBtn.classList.remove('hidden');
+
+            taskInput.focus();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function deleteTask(id) {
+            const task = tasks.find(t => t.id === id);
+            if (!task) return;
+
+            const confirmed = confirm('Bạn có chắc muốn xóa công việc này?');
+            if (!confirmed) return;
+
+            lastDeletedTask = task;
+            tasks = tasks.filter(t => t.id !== id);
+
+            if (editingTaskId === id) {
+                resetForm();
+            }
+
+            saveTasks();
+            showUndoToast('Đã xóa task.');
+        }
+
+        function undoDeleteTask() {
+            if (!lastDeletedTask) return;
+
+            tasks.push(lastDeletedTask);
+            lastDeletedTask = null;
+
+            if (undoTimer) {
+                clearTimeout(undoTimer);
+                undoTimer = null;
+            }
+
+            saveTasks();
+            showToast('Đã khôi phục task.', 'success');
+        }
+
+        function clearCompletedTasks() {
+            const completedTasks = tasks.filter(task => task.status === 'completed');
+
+            if (completedTasks.length === 0) return;
+
+            const confirmed = confirm(`Bạn có chắc muốn xóa ${completedTasks.length} task đã hoàn thành?`);
+            if (!confirmed) return;
+
+            tasks = tasks.filter(task => task.status !== 'completed');
+
+            saveTasks();
+            showToast('Đã xóa task hoàn thành.', 'success');
+        }
+
+        // =====================================================
+        // 9. FORM HELPERS
+        // =====================================================
+
+        function resetFormAfterSubmit(previousEndTime) {
+            taskInput.value = '';
+            taskDate.value = getTodayString();
+
+            if (previousEndTime) {
+                taskStartTime.value = previousEndTime;
+
+                const nextEnd = new Date(`2000-01-01T${previousEndTime}`);
+                nextEnd.setHours(nextEnd.getHours() + 1);
+
+                taskEndTime.value = nextEnd.toTimeString().slice(0, 5);
+            }
+
+            resetEditModeOnly();
+        }
+
+        function resetForm() {
+            taskInput.value = '';
+            taskDate.value = getTodayString();
+            initializeDefaultDateTime();
+            resetEditModeOnly();
+        }
+
+        function resetEditModeOnly() {
+            editingTaskId = null;
+            formTitle.textContent = 'Thêm time block';
+            submitTaskBtn.innerHTML = '<i class="fa-solid fa-plus mr-1"></i> Thêm block';
+            cancelEditBtn.classList.add('hidden');
+        }
+
+        // =====================================================
+        // 10. FILTERING & SORTING
+        // =====================================================
+
+        function setFilter(filterType) {
+            currentFilter = filterType;
+
+            filterBtns.forEach(btn => {
+                const isActive = btn.dataset.filter === filterType;
+
+                btn.className = isActive
+                    ? 'filter-btn text-left px-4 py-3 rounded-xl transition-all duration-200 font-medium bg-yellow-100 text-yellow-800 shadow-inner flex items-center'
+                    : 'filter-btn text-left px-4 py-3 rounded-xl transition-all duration-200 font-medium text-gray-600 hover:bg-yellow-50 flex items-center';
+            });
+
+            const titles = {
+                all: 'Tất cả công việc',
+                day: 'Hôm nay',
+                week: '7 ngày tới',
+                month: 'Tháng này',
+                overdue: 'Task quá hạn'
+            };
+
+            currentViewTitle.textContent = titles[filterType] || 'Tất cả công việc';
+            renderTasks();
+        }
+
+        function getFilteredTasks() {
+            return tasks.filter(task => {
+                const diffDays = getDaysDifference(task.date);
+
+                if (currentFilter === 'day' && diffDays !== 0) {
+                    return false;
+                }
+
+                if (currentFilter === 'week' && !(diffDays >= 0 && diffDays <= 7)) {
+                    return false;
+                }
+
+                if (currentFilter === 'month' && !isThisMonth(task.date)) {
+                    return false;
+                }
+
+                if (currentFilter === 'overdue' && !(diffDays < 0 && task.status !== 'completed')) {
+                    return false;
+                }
+
+                if (searchQuery && !task.title.toLowerCase().includes(searchQuery)) {
+                    return false;
+                }
+
+                return true;
+            });
+        }
+
+        function sortTasks(taskArray) {
+            return [...taskArray].sort((a, b) => {
+                if (a.status !== b.status) {
+                    return a.status === 'pending' ? -1 : 1;
+                }
+
+                const dateA = parseLocalDate(a.date);
+                const dateB = parseLocalDate(b.date);
+
+                if (dateA.getTime() !== dateB.getTime()) {
+                    return dateA - dateB;
+                }
+
+                return (a.startTime || '00:00').localeCompare(b.startTime || '00:00');
+            });
+        }
+
+        // =====================================================
+        // 11. RENDERING
+        // =====================================================
+
+        function renderTasks() {
+            taskList.innerHTML = '';
+
+            const filteredTasks = sortTasks(getFilteredTasks());
+
+            if (filteredTasks.length === 0) {
+                showEmptyState();
+            } else {
+                hideEmptyState();
+
+                filteredTasks.forEach(task => {
+                    taskList.appendChild(createTaskElement(task));
+                });
+            }
+
+            updateStats();
+        }
+
+        function showEmptyState() {
+            emptyState.classList.remove('hidden');
+            emptyState.classList.add('flex');
+        }
+
+        function hideEmptyState() {
+            emptyState.classList.add('hidden');
+            emptyState.classList.remove('flex');
+        }
+
+        function getUrgencyInfo(task) {
+            const isCompleted = task.status === 'completed';
+            const diffDays = getDaysDifference(task.date);
+
+            if (isCompleted) {
+                return {
+                    cardClass: 'bg-gray-50 opacity-70 border-transparent',
+                    badgeHtml: ''
+                };
+            }
+
+            if (diffDays < 0) {
+                return {
+                    cardClass: 'bg-red-50 border-red-300',
+                    badgeHtml: `<span class="px-2 py-1 bg-red-100 text-red-600 text-xs font-bold rounded-md border border-red-200 animate-pulse"><i class="fa-solid fa-circle-exclamation"></i> Quá hạn ${Math.abs(diffDays)} ngày</span>`
+                };
+            }
+
+            if (diffDays <= 2) {
+                const text = diffDays === 0 ? 'Hôm nay' : `Còn ${diffDays} ngày`;
+
+                return {
+                    cardClass: 'bg-orange-50 border-orange-300',
+                    badgeHtml: `<span class="px-2 py-1 bg-orange-100 text-orange-600 text-xs font-bold rounded-md border border-orange-200"><i class="fa-solid fa-fire"></i> Gấp: ${text}</span>`
+                };
+            }
+
+            return {
+                cardClass: 'bg-white border-transparent',
+                badgeHtml: ''
+            };
+        }
+
+        function isTaskHappeningNow(task) {
+            const today = getTodayString();
+            if (task.date !== today || task.status === 'completed') return false;
+
+            const now = new Date();
+            const currentTime = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+
+            return currentTime >= task.startTime && currentTime <= task.endTime;
+        }
+
+        function createTaskElement(task) {
+            const isCompleted = task.status === 'completed';
+            const urgency = getUrgencyInfo(task);
+            const formattedDate = formatDisplayDate(task.date);
+            const safeTitle = escapeHTML(task.title);
+            const happeningNow = isTaskHappeningNow(task);
+
+            const timeBlockHtml = `
+                <span class="px-2 py-1 bg-blue-50 text-blue-700 text-sm font-bold rounded-md border border-blue-200 shadow-sm flex items-center gap-1">
+                    <i class="fa-regular fa-clock"></i> ${task.startTime} - ${task.endTime}
+                </span>
+            `;
+
+            const happeningNowHtml = happeningNow
+                ? `<span class="px-2 py-1 bg-green-100 text-green-700 text-xs font-bold rounded-md border border-green-200"><i class="fa-solid fa-play"></i> Đang diễn ra</span>`
+                : '';
+
+            const taskEl = document.createElement('div');
+
+            taskEl.className = `task-enter flex items-center justify-between p-4 rounded-xl border shadow-sm transition-all hover:shadow-md ${urgency.cardClass}`;
+
+            taskEl.innerHTML = `
+                <div class="flex items-center gap-4 overflow-hidden flex-1">
+                    <button type="button" data-action="toggle" data-id="${task.id}" class="flex-shrink-0 text-2xl transition-colors ${isCompleted ? 'text-green-500 hover:text-green-600' : 'text-gray-300 hover:text-yellow-400'}" title="${isCompleted ? 'Đánh dấu chưa xong' : 'Đánh dấu hoàn thành'}">
+                        <i class="fa-${isCompleted ? 'solid fa-circle-check' : 'regular fa-circle'}"></i>
+                    </button>
+
+                    <div class="flex flex-col flex-1 overflow-hidden">
+                        <span class="text-lg font-medium truncate ${isCompleted ? 'line-through text-gray-500' : 'text-gray-800'}">
+                            ${safeTitle}
+                        </span>
+
+                        <div class="flex items-center gap-3 mt-2 flex-wrap">
+                            ${timeBlockHtml}
+
+                            <span class="text-sm text-gray-500 flex items-center gap-1">
+                                <i class="fa-regular fa-calendar text-xs"></i> ${formattedDate}
+                            </span>
+
+                            ${happeningNowHtml}
+                            ${urgency.badgeHtml}
+                        </div>
+                    </div>
+                </div>
+
+                <div class="ml-4 flex items-center gap-1">
+                    <button type="button" data-action="edit" data-id="${task.id}" class="text-gray-400 hover:text-blue-500 p-2 transition-colors rounded-lg hover:bg-blue-50" title="Sửa task">
+                        <i class="fa-regular fa-pen-to-square"></i>
+                    </button>
+
+                    <button type="button" data-action="delete" data-id="${task.id}" class="text-gray-400 hover:text-red-500 p-2 transition-colors rounded-lg hover:bg-red-50" title="Xóa task">
+                        <i class="fa-regular fa-trash-can"></i>
+                    </button>
+                </div>
+            `;
+
+            return taskEl;
+        }
+
+        function updateStats() {
+            const total = tasks.length;
+            const completed = tasks.filter(task => task.status === 'completed').length;
+            const percentage = total === 0 ? 0 : Math.round((completed / total) * 100);
+
+            totalCountEl.textContent = total;
+            completedCountEl.textContent = completed;
+            progressBarEl.style.width = `${percentage}%`;
+
+            if (completed > 0) {
+                clearCompletedBtn.classList.remove('hidden');
+            } else {
+                clearCompletedBtn.classList.add('hidden');
+            }
+        }
+
+        // =====================================================
+        // 12. TOASTS
+        // =====================================================
+
+        function showToast(message, type = 'info') {
+            clearToast();
+
+            const styles = {
+                success: 'bg-green-600 text-white',
+                error: 'bg-red-600 text-white',
+                info: 'bg-gray-900 text-white'
+            };
+
+            const toast = document.createElement('div');
+            toast.className = `toast-enter ${styles[type] || styles.info} rounded-xl shadow-lg px-5 py-3 text-sm font-medium flex items-center justify-between gap-4`;
+            toast.innerHTML = `
+                <span>${escapeHTML(message)}</span>
+            `;
+
+            toastContainer.appendChild(toast);
+
+            setTimeout(() => {
+                clearToast();
+            }, 2500);
+        }
+
+        function showUndoToast(message) {
+            clearToast();
+
+            const toast = document.createElement('div');
+            toast.className = 'toast-enter bg-gray-900 text-white rounded-xl shadow-lg px-5 py-3 text-sm font-medium flex items-center justify-between gap-4';
+            toast.innerHTML = `
+                <span>${escapeHTML(message)}</span>
+                <button type="button" id="undo-delete-btn" class="font-bold text-yellow-300 hover:text-yellow-200">Hoàn tác</button>
+            `;
+
+            toastContainer.appendChild(toast);
+
+            const undoBtn = document.getElementById('undo-delete-btn');
+            undoBtn.addEventListener('click', undoDeleteTask);
+
+            undoTimer = setTimeout(() => {
+                lastDeletedTask = null;
+                clearToast();
+            }, 5000);
+        }
+
+        function clearToast() {
+            toastContainer.innerHTML = '';
+
+            if (undoTimer) {
+                clearTimeout(undoTimer);
+                undoTimer = null;
+            }
+        }
+    </script>
+</body>
+</html>
